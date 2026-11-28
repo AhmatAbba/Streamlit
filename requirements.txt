@@ -1,0 +1,10 @@
+streamlit>=1.40
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+plotly>=5.20
+matplotlib>=3.8
+wordcloud>=1.9
+nltk>=3.8
+textblob>=0.18
+joblib>=1.3
