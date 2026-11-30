@@ -12,6 +12,8 @@ Chart rules applied throughout (see src/theme.py for the palette rationale):
 
 from __future__ import annotations
 
+import io
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -372,32 +374,36 @@ def model_comparison(rows: list[dict]) -> go.Figure:
 # --------------------------------------------------------------------------
 # Word cloud
 # --------------------------------------------------------------------------
-def make_wordcloud(texts: pd.Series, sentiment: str | None = None):
-    """Matplotlib word cloud tinted to match the sentiment palette."""
+def wordcloud_png(texts: pd.Series, sentiment: str | None = None) -> bytes | None:
+    """Word cloud tinted to match the sentiment palette, as PNG bytes.
+
+    Bytes rather than a matplotlib figure so the result caches cleanly - a
+    word cloud costs ~2.5s to build, and three of them regenerate on every
+    widget change otherwise.
+    """
     try:
         from wordcloud import WordCloud
     except ImportError:
         return None
 
-    import matplotlib.pyplot as plt
-    from matplotlib.colors import LinearSegmentedColormap
-
     blob = " ".join(texts.astype(str).head(8000))
     if not blob.strip():
         return None
 
+    from matplotlib.colors import LinearSegmentedColormap
+
     base = SENTIMENT_COLORS.get(sentiment or "", ONE_HUE)
     cmap = LinearSegmentedColormap.from_list("s", ["#b8c0cc", base, "#15325c"])
 
+    # Lay out on a smaller canvas and upscale on render: `scale` keeps the
+    # output ~1100x460 while cutting layout cost about 2.5x. font_step=2
+    # halves the font sizes tried, with no visible difference at this size.
     cloud = WordCloud(
-        width=1100, height=460, background_color="white", colormap=cmap,
-        max_words=140, collocations=False, prefer_horizontal=0.92,
-        font_step=1, relative_scaling=0.42, margin=3,
+        width=734, height=307, scale=1.5, background_color="white", colormap=cmap,
+        max_words=130, collocations=False, prefer_horizontal=0.92,
+        font_step=2, relative_scaling=0.42, margin=2,
     ).generate(blob)
 
-    fig, ax = plt.subplots(figsize=(11, 4.6))
-    ax.imshow(cloud, interpolation="bilinear")
-    ax.axis("off")
-    fig.patch.set_alpha(0)
-    fig.tight_layout(pad=0)
-    return fig
+    buffer = io.BytesIO()
+    cloud.to_image().save(buffer, format="PNG")
+    return buffer.getvalue()

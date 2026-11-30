@@ -66,6 +66,13 @@ def cached_ngrams(texts: pd.Series, n: int, top: int) -> pd.DataFrame:
     return prep.top_ngrams(texts, n, top)
 
 
+@st.cache_data(show_spinner=False)
+def cached_wordcloud(texts: pd.Series, sentiment: str) -> bytes | None:
+    # Streamlit renders every tab's body on each rerun, so without this the
+    # three word clouds (~2.5s each) rebuild whenever any widget changes.
+    return viz.wordcloud_png(texts, sentiment)
+
+
 @st.cache_data(show_spinner="Preparing reviews…")
 def build_work(
     raw_df: pd.DataFrame, text_col: str, split: bool, min_chars: int,
@@ -426,11 +433,11 @@ elif page_name == "Exploration":
                         width="stretch",
                     )
             with col_b:
-                fig = viz.make_wordcloud(subset, cls)
-                if fig is None:
+                png = cached_wordcloud(subset, cls)
+                if png is None:
                     st.info("Install `wordcloud` to see word clouds.")
                 else:
-                    st.pyplot(fig, width="stretch")
+                    st.image(png, width="stretch")
 
     with tabs[-1]:
         frame = cached_ngrams(cleaned_preview, gram, 20)
