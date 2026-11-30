@@ -26,11 +26,13 @@ from .theme import (
     INK_PRIMARY,
     INK_SECONDARY,
     SENTIMENT_COLORS,
+    SEQUENTIAL_DARK,
+    SURFACE,
     FONT,
 )
 
 SENTIMENT_ORDER = ["negative", "neutral", "positive"]
-ONE_HUE = "#2a78d6"  # sequential / single-series default
+ONE_HUE = "#4a90e8"  # sequential / single-series default (dark surface)
 
 
 def _base(
@@ -60,7 +62,8 @@ def _base(
             orientation="h", yanchor="bottom", y=1.0, xanchor="right", x=1,
             title="", font=dict(size=12), bgcolor="rgba(0,0,0,0)",
         ),
-        hoverlabel=dict(font_family=FONT, font_size=12.5, bordercolor=GRID),
+        hoverlabel=dict(font_family=FONT, font_size=12.5, bordercolor=AXIS,
+                        bgcolor=SURFACE, font_color=INK_PRIMARY),
     )
     if height:
         fig.update_layout(height=height)
@@ -155,7 +158,7 @@ def class_share_bar(balance: pd.DataFrame) -> go.Figure:
         legend=dict(orientation="h", yanchor="top", y=-0.25, x=0, xanchor="left"),
     )
     # 2px surface gap between segments rather than borders around them.
-    fig.update_traces(marker_line_color="#ffffff", marker_line_width=2)
+    fig.update_traces(marker_line_color=SURFACE, marker_line_width=2)
     fig = _base(fig, "Share of each class", 170, ygrid=False)
     fig.update_xaxes(visible=False)
     fig.update_yaxes(visible=False)
@@ -274,7 +277,7 @@ def confusion_heatmap(matrix: np.ndarray, labels: list[str], normalise: bool = F
             y=[l.capitalize() for l in labels],
             text=text, texttemplate="%{text}",
             textfont=dict(size=13.5),
-            colorscale="Blues", showscale=False,
+            colorscale=SEQUENTIAL_DARK, showscale=False,
             xgap=2, ygap=2,
             hovertemplate=hover,
         )
@@ -294,7 +297,7 @@ def roc_figure(fpr: np.ndarray, tpr: np.ndarray, auc: float) -> go.Figure:
     fig.add_trace(
         go.Scatter(x=fpr, y=tpr, mode="lines", name=f"Model · AUC {auc:.3f}",
                    line=dict(color=ONE_HUE, width=2.5),
-                   fill="tozeroy", fillcolor="rgba(42,120,214,0.10)",
+                   fill="tozeroy", fillcolor="rgba(74,144,232,0.12)",
                    hovertemplate="FPR %{x:.3f}<br>TPR %{y:.3f}<extra></extra>")
     )
     fig.update_xaxes(title="False positive rate", range=[0, 1])
@@ -393,13 +396,13 @@ def wordcloud_png(texts: pd.Series, sentiment: str | None = None) -> bytes | Non
     from matplotlib.colors import LinearSegmentedColormap
 
     base = SENTIMENT_COLORS.get(sentiment or "", ONE_HUE)
-    cmap = LinearSegmentedColormap.from_list("s", ["#b8c0cc", base, "#15325c"])
+    cmap = LinearSegmentedColormap.from_list("s", ["#5b6678", base, "#cfe0f7"])
 
     # Lay out on a smaller canvas and upscale on render: `scale` keeps the
     # output ~1100x460 while cutting layout cost about 2.5x. font_step=2
     # halves the font sizes tried, with no visible difference at this size.
     cloud = WordCloud(
-        width=734, height=307, scale=1.5, background_color="white", colormap=cmap,
+        width=734, height=307, scale=1.5, background_color=SURFACE, colormap=cmap,
         max_words=130, collocations=False, prefer_horizontal=0.92,
         font_step=2, relative_scaling=0.42, margin=2,
     ).generate(blob)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import pandas as pd
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
@@ -80,6 +80,22 @@ def clean_text(text: str, cfg: CleanConfig) -> str:
 
 def clean_series(series: pd.Series, cfg: CleanConfig) -> pd.Series:
     return series.astype(str).map(lambda s: clean_text(s, cfg))
+
+
+def tokenize_preview(text: str, cfg: CleanConfig) -> tuple[list[str], list[str]]:
+    """Return (kept, dropped) tokens for the feature-inspection panel.
+
+    Runs the same normalisation as ``clean_text`` but stops before the
+    stopword and length filters, so the UI can show which tokens the
+    vectoriser actually sees and which were discarded.
+    """
+    normalised = clean_text(text, replace(cfg, remove_stopwords=False, min_token_len=1))
+    kept, dropped = [], []
+    for token in normalised.split():
+        is_stop = cfg.remove_stopwords and token in STOPWORDS
+        is_short = cfg.min_token_len > 1 and len(token) < cfg.min_token_len
+        (dropped if (is_stop or is_short) else kept).append(token)
+    return kept, dropped
 
 
 def cleaning_steps(cfg: CleanConfig) -> list[str]:
